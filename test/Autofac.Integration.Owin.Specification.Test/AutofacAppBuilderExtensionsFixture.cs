@@ -7,7 +7,7 @@ using Autofac.Core.Resolving;
 using Autofac.Util;
 using Microsoft.Owin.Builder;
 
-namespace Autofac.Integration.Owin.Test;
+namespace Autofac.Integration.Owin.Specification.Test;
 
 public class AutofacAppBuilderExtensionsFixture
 {
