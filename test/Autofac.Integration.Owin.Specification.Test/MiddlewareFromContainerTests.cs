@@ -3,10 +3,10 @@
 
 namespace Autofac.Integration.Owin.Specification.Test;
 
-public class AutofacMiddlewareFixture
+public class MiddlewareFromContainerTests
 {
     [Fact]
-    public async Task MiddlewareMustBeRegistered()
+    public async Task UseMiddlewareFromContainerUnregisteredMiddlewareThrowsInvalidOperationException()
     {
         var builder = new ContainerBuilder();
         var container = builder.Build();

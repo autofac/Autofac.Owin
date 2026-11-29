@@ -6,7 +6,7 @@ namespace Autofac.Integration.Owin.Specification.Test;
 public class OwinContextLifetimeScopeTests
 {
     [Fact]
-    public void GetAutofacLifetimeScopeReturnsTheInstanceFromSetLifetimeScope()
+    public void GetAutofacLifetimeScopeReturnsScopeSetBySetAutofacLifetimeScope()
     {
         var instance = Substitute.For<ILifetimeScope>();
         var context = new OwinContext();
@@ -15,7 +15,7 @@ public class OwinContextLifetimeScopeTests
     }
 
     [Fact]
-    public void RemoveAutofacLifetimeScopeDoesNotThrowIfScopeNotPresent()
+    public void RemoveAutofacLifetimeScopeWithoutScopeDoesNotThrow()
     {
         var context = new OwinContext();
         var exception = Record.Exception(() => context.RemoveAutofacLifetimeScope());
@@ -23,7 +23,7 @@ public class OwinContextLifetimeScopeTests
     }
 
     [Fact]
-    public async Task ScopeSetBySetAutofacLifetimeScopeIsNotDisposed()
+    public async Task SetAutofacLifetimeScopeScopeIsNotDisposedAfterRequest()
     {
         var lifetimeScope = Substitute.For<ILifetimeScope>();
         using (var server = TestServer.Create(app =>

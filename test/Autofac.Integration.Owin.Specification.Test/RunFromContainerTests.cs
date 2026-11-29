@@ -11,7 +11,7 @@ public class RunFromContainerTests
     }
 
     [Fact]
-    public async Task RunFromContainerResolvesFromLifetimeScope()
+    public async Task RunFromContainerResolvesHandlerFromRequestScope()
     {
         var instance = Substitute.For<ITestComponent>();
         instance.InvokeAsync(Arg.Any<IOwinContext>()).Returns(Task.FromResult(0));

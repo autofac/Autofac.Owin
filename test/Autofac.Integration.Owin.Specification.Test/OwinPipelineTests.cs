@@ -9,10 +9,10 @@ using Microsoft.Owin.Builder;
 
 namespace Autofac.Integration.Owin.Specification.Test;
 
-public class AutofacAppBuilderExtensionsFixture
+public class OwinPipelineTests
 {
     [Fact]
-    public void DisposeScopeOnAppDisposing()
+    public void DisposeScopeOnAppDisposingDisposesScopeWhenAppStops()
     {
         var app = new AppBuilder();
         using var tcs = new CancellationTokenSource();
@@ -27,7 +27,7 @@ public class AutofacAppBuilderExtensionsFixture
     }
 
     [Fact]
-    public void DisposeScopeOnAppDisposingDoesNothingWhenNoTokenPresent()
+    public void DisposeScopeOnAppDisposingWithoutHostTokenDoesNotThrow()
     {
         var app = new AppBuilder();
         using var scope = new TestableLifetimeScope();
@@ -37,7 +37,7 @@ public class AutofacAppBuilderExtensionsFixture
     }
 
     [Fact]
-    public async Task UseAutofacLifetimeScopeInjectorAddsChildLifetimeScopeToOwinContext()
+    public async Task UseAutofacLifetimeScopeInjectorProvidesRequestLifetimeScope()
     {
         var builder = new ContainerBuilder();
         builder.RegisterType<TestMiddleware>();
@@ -56,7 +56,7 @@ public class AutofacAppBuilderExtensionsFixture
     }
 
     [Fact]
-    public async Task UseAutofacLifetimeScopeInjectorDoesNotOverrideScopeSetBySetAutofacLifetimeScope()
+    public async Task UseAutofacLifetimeScopeInjectorKeepsScopeSetBySetAutofacLifetimeScope()
     {
         using var lifetimeScope = new TestableLifetimeScope();
         using (var server = TestServer.Create(app =>
@@ -103,7 +103,7 @@ public class AutofacAppBuilderExtensionsFixture
     }
 
     [Fact]
-    public async Task UseAutofacLifetimeScopeInjectorDoesNotAddLifetimeScopeToOwinContextIfAlreadyPresent()
+    public async Task UseAutofacLifetimeScopeInjectorTwiceDoesNotThrow()
     {
         var container = new ContainerBuilder().Build();
 
@@ -126,7 +126,7 @@ public class AutofacAppBuilderExtensionsFixture
     }
 
     [Fact]
-    public async Task UseAutofacLifetimeScopeInjectorDisposesIt()
+    public async Task UseAutofacLifetimeScopeInjectorDisposesRequestScopeAfterRequest()
     {
         var container = new ContainerBuilder().Build();
 
@@ -156,7 +156,7 @@ public class AutofacAppBuilderExtensionsFixture
     }
 
     [Fact]
-    public async Task UseAutofacLifetimeScopeInjectorWithExternalScopeAddsItToOwinContext()
+    public async Task UseAutofacLifetimeScopeInjectorWithProviderProvidesExternalScope()
     {
         using var lifetimeScope = new TestableLifetimeScope();
         using (var server = TestServer.Create(app =>
@@ -172,7 +172,7 @@ public class AutofacAppBuilderExtensionsFixture
     }
 
     [Fact]
-    public async Task UseAutofacLifetimeScopeInjectorWithExternalScopePassesOwinContextToTheProvider()
+    public async Task UseAutofacLifetimeScopeInjectorWithProviderPassesOwinContextToProvider()
     {
         using (var server = TestServer.Create(app =>
         {
@@ -189,7 +189,7 @@ public class AutofacAppBuilderExtensionsFixture
     }
 
     [Fact]
-    public async Task UseAutofacLifetimeScopeInjectorWithExternalScopeDoesNotDisposeIt()
+    public async Task UseAutofacLifetimeScopeInjectorWithProviderDoesNotDisposeExternalScope()
     {
         using var lifetimeScope = new TestableLifetimeScope();
         using (var server = TestServer.Create(app =>
@@ -205,7 +205,7 @@ public class AutofacAppBuilderExtensionsFixture
     }
 
     [Fact]
-    public void UseAutofacLifetimeScopeInjectorShowsInjectorRegistered()
+    public void UseAutofacLifetimeScopeInjectorMarksInjectorRegistered()
     {
         var app = Substitute.For<IAppBuilder>();
         app.Properties.Returns(new Dictionary<string, object>());
@@ -217,7 +217,7 @@ public class AutofacAppBuilderExtensionsFixture
     }
 
     [Fact]
-    public async Task UseAutofacMiddlewareAddsChildLifetimeScopeToOwinContext()
+    public async Task UseAutofacMiddlewareProvidesRequestLifetimeScope()
     {
         var builder = new ContainerBuilder();
         builder.RegisterType<TestMiddleware>();
@@ -235,7 +235,7 @@ public class AutofacAppBuilderExtensionsFixture
     }
 
     [Fact]
-    public void UseAutofacMiddlewareShowsInjectorRegistered()
+    public void UseAutofacMiddlewareMarksInjectorRegistered()
     {
         var app = Substitute.For<IAppBuilder>();
         app.Properties.Returns(new Dictionary<string, object>());
@@ -247,7 +247,7 @@ public class AutofacAppBuilderExtensionsFixture
     }
 
     [Fact]
-    public async Task UseAutofacLifetimeScopeInjectorWithContainerRegistersOwinContextInTheScope()
+    public async Task UseAutofacLifetimeScopeInjectorRegistersOwinContextInRequestScope()
     {
         using (var server = TestServer.Create(app =>
         {
@@ -267,7 +267,7 @@ public class AutofacAppBuilderExtensionsFixture
     }
 
     [Fact]
-    public async Task UseAutofacLifetimeScopeInjectorWithExternalScopeDoesNotRegisterOwinContextInTheScope()
+    public async Task UseAutofacLifetimeScopeInjectorWithProviderDoesNotRegisterOwinContext()
     {
         using (var server = TestServer.Create(app =>
         {

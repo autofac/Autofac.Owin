@@ -86,21 +86,21 @@ public class AutofacAppBuilderExtensionsTests
     }
 
     [Fact]
-    public void DisposeScopeOnAppDisposingLifetimeScopeRequired()
+    public void DisposeScopeOnAppDisposing_NullLifetimeScope()
     {
         var app = new AppBuilder();
         Assert.Throws<ArgumentNullException>(() => app.DisposeScopeOnAppDisposing(null!));
     }
 
     [Fact]
-    public void DisposeScopeOnAppDisposingAppBuildRequired()
+    public void DisposeScopeOnAppDisposing_NullApp()
     {
         var app = (IAppBuilder)null!;
         Assert.Throws<ArgumentNullException>(() => app.DisposeScopeOnAppDisposing(new TestableLifetimeScope()));
     }
 
     [Fact]
-    public void GenerateAllAutofacMiddleware_CreatesOnlyRegisteredMiddlewareWithACTNARS()
+    public void GenerateAllAutofacMiddleware_AnyConcreteTypeSourceRegistered()
     {
         // Issue #9: ACTNARS causes the list of registered middleware to fail during generation.
         var builder = new ContainerBuilder();
@@ -114,7 +114,7 @@ public class AutofacAppBuilderExtensionsTests
     }
 
     [Fact]
-    public void GenerateAllAutofacMiddleware_CreatesRegisteredMiddleware()
+    public void GenerateAllAutofacMiddleware_MiddlewareRegistered()
     {
         var builder = new ContainerBuilder();
         builder.RegisterType<TestMiddleware>();
@@ -126,7 +126,7 @@ public class AutofacAppBuilderExtensionsTests
     }
 
     [Fact]
-    public async Task RemoveAutofacLifetimeScopeAfterUse()
+    public async Task UseAutofacLifetimeScopeInjector_RequestCompletes()
     {
         var builder = new ContainerBuilder();
         builder.RegisterType<TestMiddleware>();
@@ -160,7 +160,7 @@ public class AutofacAppBuilderExtensionsTests
     }
 
     [Fact]
-    public async Task RemoveAutofacLifetimeScopeAfterUseWhenExceptionThrown()
+    public async Task UseAutofacLifetimeScopeInjector_RequestThrows()
     {
         var builder = new ContainerBuilder();
         builder.RegisterType<TestMiddleware>();
@@ -195,7 +195,7 @@ public class AutofacAppBuilderExtensionsTests
     }
 
     [Fact]
-    public void UseAutofacLifetimeScopeInjectorDoesNotAddWrappedMiddlewareInstancesToAppBuilder()
+    public void UseAutofacLifetimeScopeInjector_MiddlewareRegistered()
     {
         var builder = new ContainerBuilder();
         builder.RegisterType<TestMiddleware>();
@@ -210,7 +210,7 @@ public class AutofacAppBuilderExtensionsTests
     }
 
     [Fact]
-    public void UseAutofacMiddlewareAddsWrappedMiddlewareInstancesToAppBuilder()
+    public void UseAutofacMiddleware_MiddlewareRegistered()
     {
         var builder = new ContainerBuilder();
         builder.RegisterType<TestMiddleware>();
@@ -225,7 +225,7 @@ public class AutofacAppBuilderExtensionsTests
     }
 
     [Fact]
-    public void UseMiddlewareFromContainerAddsSingleWrappedMiddlewareInstanceToAppBuilder()
+    public void UseMiddlewareFromContainer_InjectorRegistered()
     {
         var app = Substitute.For<IAppBuilder>();
         app.Properties.Returns(new Dictionary<string, object>());
@@ -239,7 +239,7 @@ public class AutofacAppBuilderExtensionsTests
     }
 
     [Fact]
-    public void UseMiddlewareFromContainerRequiresInjectorRegistrationFirst()
+    public void UseMiddlewareFromContainer_InjectorNotRegistered()
     {
         var app = Substitute.For<IAppBuilder>();
         app.Properties.Returns(new Dictionary<string, object>());
@@ -249,7 +249,7 @@ public class AutofacAppBuilderExtensionsTests
     }
 
     [Fact]
-    public void UseAutofacMiddlewareAddsMiddlewareInTheCorrectOrder()
+    public void UseAutofacMiddleware_MultipleMiddlewareRegistered()
     {
         var builder = new ContainerBuilder();
 

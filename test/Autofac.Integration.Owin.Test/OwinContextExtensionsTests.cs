@@ -3,10 +3,10 @@
 
 namespace Autofac.Integration.Owin.Test;
 
-public class OwinContextExtensionsFixture
+public class OwinContextExtensionsTests
 {
     [Fact]
-    public void GetAutofacLifetimeScopeReturnsInstanceFromContext()
+    public void GetAutofacLifetimeScope_ScopeInContext()
     {
         var context = Substitute.For<IOwinContext>();
         context.GetAutofacLifetimeScope();
@@ -14,21 +14,21 @@ public class OwinContextExtensionsFixture
     }
 
     [Fact]
-    public void GetAutofacLifetimeScopeThrowsWhenProvidedNullInstance()
+    public void GetAutofacLifetimeScope_NullContext()
     {
         var exception = Assert.Throws<ArgumentNullException>(() => OwinContextExtensions.GetAutofacLifetimeScope(null!));
         Assert.Equal("context", exception.ParamName);
     }
 
     [Fact]
-    public void RemoveAutofacLifetimeScopeThrowsWhenProvidedNullInstance()
+    public void RemoveAutofacLifetimeScope_NullContext()
     {
         var exception = Assert.Throws<ArgumentNullException>(() => OwinContextExtensions.RemoveAutofacLifetimeScope(null!));
         Assert.Equal("context", exception.ParamName);
     }
 
     [Fact]
-    public void SetAutofacLifetimeScopeSetsInstanceToContext()
+    public void SetAutofacLifetimeScope_ValidScope()
     {
         var instance = Substitute.For<ILifetimeScope>();
 
@@ -38,21 +38,21 @@ public class OwinContextExtensionsFixture
     }
 
     [Fact]
-    public void SetAutofacLifetimeScopeThrowsWhenProvidedNullContextInstance()
+    public void SetAutofacLifetimeScope_NullContext()
     {
         var exception = Assert.Throws<ArgumentNullException>(() => OwinContextExtensions.SetAutofacLifetimeScope(null!, Substitute.For<ILifetimeScope>()));
         Assert.Equal("context", exception.ParamName);
     }
 
     [Fact]
-    public void SetAutofacLifetimeScopeThrowsWhenProvidedNullScopeInstance()
+    public void SetAutofacLifetimeScope_NullScope()
     {
         var exception = Assert.Throws<ArgumentNullException>(() => OwinContextExtensions.SetAutofacLifetimeScope(new OwinContext(), null!));
         Assert.Equal("scope", exception.ParamName);
     }
 
     [Fact]
-    public void RemoveAutofacLifetimeScopeRemovesScopeFromContext()
+    public void RemoveAutofacLifetimeScope_ScopeInContext()
     {
         var scope = Substitute.For<ILifetimeScope>();
         var context = Substitute.For<IOwinContext>();

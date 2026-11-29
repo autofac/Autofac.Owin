@@ -3,10 +3,10 @@
 
 namespace Autofac.Integration.Owin.Test;
 
-public class AutofacAppBuilderRunExtensionsFixture
+public class AutofacAppBuilderRunExtensionsTests
 {
     [Fact]
-    public void RunFromContainerRequiresInjectorRegistrationFirst()
+    public void RunFromContainer_InjectorNotRegistered()
     {
         var app = Substitute.For<IAppBuilder>();
         app.Properties.Returns(new Dictionary<string, object>());
