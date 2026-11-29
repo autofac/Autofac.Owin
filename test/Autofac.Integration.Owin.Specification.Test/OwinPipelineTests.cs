@@ -37,95 +37,6 @@ public class OwinPipelineTests
     }
 
     [Fact]
-    public async Task UseAutofacLifetimeScopeInjectorProvidesRequestLifetimeScope()
-    {
-        var builder = new ContainerBuilder();
-        builder.RegisterType<TestMiddleware>();
-        var container = builder.Build();
-
-        using (var server = TestServer.Create(app =>
-            {
-                app.UseAutofacLifetimeScopeInjector(container);
-                app.Use<TestMiddleware>();
-                app.Run(context => context.Response.WriteAsync("Hello, world!"));
-            }))
-        {
-            await server.HttpClient.GetAsync("/");
-            Assert.Equal(MatchingScopeLifetimeTags.RequestLifetimeScopeTag, TestMiddleware.LifetimeScope!.Tag);
-        }
-    }
-
-    [Fact]
-    public async Task UseAutofacLifetimeScopeInjectorKeepsScopeSetBySetAutofacLifetimeScope()
-    {
-        using var lifetimeScope = new TestableLifetimeScope();
-        using (var server = TestServer.Create(app =>
-        {
-            app.Use((ctx, next) =>
-            {
-                ctx.SetAutofacLifetimeScope(lifetimeScope);
-                return next();
-            });
-
-            // We don't expect anything to be called on this one, so we want it to fail.
-            var strictScope = Substitute.For<ILifetimeScope>();
-            app.UseAutofacLifetimeScopeInjector(strictScope);
-            app.Use<TestMiddleware>();
-            app.Run(context => context.Response.WriteAsync("Hello, world!"));
-        }))
-        {
-            await server.HttpClient.GetAsync("/");
-            Assert.Same(lifetimeScope, TestMiddleware.LifetimeScope);
-        }
-    }
-
-    [Fact]
-    public async Task UseAutofacLifetimeScopeInjectorDoesNotDisposeScopeSetBySetAutofacLifetimeScope()
-    {
-        using var lifetimeScope = new TestableLifetimeScope();
-        using (var server = TestServer.Create(app =>
-        {
-            app.Use((ctx, next) =>
-            {
-                ctx.SetAutofacLifetimeScope(lifetimeScope);
-                return next();
-            });
-            var strictScope = Substitute.For<ILifetimeScope>();
-            app.UseAutofacLifetimeScopeInjector(strictScope);
-            app.Use<TestMiddleware>();
-            app.Run(context => context.Response.WriteAsync("Hello, world!"));
-        }))
-        {
-            await server.HttpClient.GetAsync("/");
-        }
-
-        Assert.False(lifetimeScope.ScopeIsDisposed);
-    }
-
-    [Fact]
-    public async Task UseAutofacLifetimeScopeInjectorTwiceDoesNotThrow()
-    {
-        var container = new ContainerBuilder().Build();
-
-        var exception = await Record.ExceptionAsync(async () =>
-        {
-            using (var server = TestServer.Create(app =>
-            {
-                app.UseAutofacLifetimeScopeInjector(container);
-
-                // We don't expect anything to be called on this one, so we want it to fail.
-                var strictScope = Substitute.For<ILifetimeScope>();
-                app.UseAutofacLifetimeScopeInjector(strictScope);
-                app.Run(context => context.Response.WriteAsync("Hello, world!"));
-            }))
-            {
-                await server.HttpClient.GetAsync("/");
-            }
-        });
-        Assert.Null(exception);
-    }
-
-    [Fact]
     public async Task UseAutofacLifetimeScopeInjectorDisposesRequestScopeAfterRequest()
     {
         var container = new ContainerBuilder().Build();
@@ -156,45 +67,19 @@ public class OwinPipelineTests
     }
 
     [Fact]
-    public async Task UseAutofacLifetimeScopeInjectorWithProviderProvidesExternalScope()
+    public async Task UseAutofacLifetimeScopeInjectorDoesNotDisposeScopeSetBySetAutofacLifetimeScope()
     {
         using var lifetimeScope = new TestableLifetimeScope();
         using (var server = TestServer.Create(app =>
         {
-            app.UseAutofacLifetimeScopeInjector(ctx => lifetimeScope);
-            app.Use<TestMiddleware>();
-            app.Run(context => context.Response.WriteAsync("Hello, world!"));
-        }))
-        {
-            await server.HttpClient.GetAsync("/");
-            Assert.Same(lifetimeScope, TestMiddleware.LifetimeScope);
-        }
-    }
-
-    [Fact]
-    public async Task UseAutofacLifetimeScopeInjectorWithProviderPassesOwinContextToProvider()
-    {
-        using (var server = TestServer.Create(app =>
-        {
-            app.UseAutofacLifetimeScopeInjector(ctx =>
+            app.Use((ctx, next) =>
             {
-                Assert.IsAssignableFrom<IOwinContext>(ctx);
-                return Substitute.For<ILifetimeScope>();
+                ctx.SetAutofacLifetimeScope(lifetimeScope);
+                return next();
             });
-            app.Run(context => context.Response.WriteAsync("Hello, world!"));
-        }))
-        {
-            await server.HttpClient.GetAsync("/");
-        }
-    }
-
-    [Fact]
-    public async Task UseAutofacLifetimeScopeInjectorWithProviderDoesNotDisposeExternalScope()
-    {
-        using var lifetimeScope = new TestableLifetimeScope();
-        using (var server = TestServer.Create(app =>
-        {
-            app.UseAutofacLifetimeScopeInjector(ctx => lifetimeScope);
+            var strictScope = Substitute.For<ILifetimeScope>();
+            app.UseAutofacLifetimeScopeInjector(strictScope);
+            app.Use<TestMiddleware>();
             app.Run(context => context.Response.WriteAsync("Hello, world!"));
         }))
         {
@@ -202,6 +87,30 @@ public class OwinPipelineTests
         }
 
         Assert.False(lifetimeScope.ScopeIsDisposed);
+    }
+
+    [Fact]
+    public async Task UseAutofacLifetimeScopeInjectorKeepsScopeSetBySetAutofacLifetimeScope()
+    {
+        using var lifetimeScope = new TestableLifetimeScope();
+        using (var server = TestServer.Create(app =>
+        {
+            app.Use((ctx, next) =>
+            {
+                ctx.SetAutofacLifetimeScope(lifetimeScope);
+                return next();
+            });
+
+            // We don't expect anything to be called on this one, so we want it to fail.
+            var strictScope = Substitute.For<ILifetimeScope>();
+            app.UseAutofacLifetimeScopeInjector(strictScope);
+            app.Use<TestMiddleware>();
+            app.Run(context => context.Response.WriteAsync("Hello, world!"));
+        }))
+        {
+            await server.HttpClient.GetAsync("/");
+            Assert.Same(lifetimeScope, TestMiddleware.LifetimeScope);
+        }
     }
 
     [Fact]
@@ -217,7 +126,7 @@ public class OwinPipelineTests
     }
 
     [Fact]
-    public async Task UseAutofacMiddlewareProvidesRequestLifetimeScope()
+    public async Task UseAutofacLifetimeScopeInjectorProvidesRequestLifetimeScope()
     {
         var builder = new ContainerBuilder();
         builder.RegisterType<TestMiddleware>();
@@ -225,25 +134,14 @@ public class OwinPipelineTests
 
         using (var server = TestServer.Create(app =>
             {
-                app.UseAutofacMiddleware(container);
+                app.UseAutofacLifetimeScopeInjector(container);
+                app.Use<TestMiddleware>();
                 app.Run(context => context.Response.WriteAsync("Hello, world!"));
             }))
         {
             await server.HttpClient.GetAsync("/");
             Assert.Equal(MatchingScopeLifetimeTags.RequestLifetimeScopeTag, TestMiddleware.LifetimeScope!.Tag);
         }
-    }
-
-    [Fact]
-    public void UseAutofacMiddlewareMarksInjectorRegistered()
-    {
-        var app = Substitute.For<IAppBuilder>();
-        app.Properties.Returns(new Dictionary<string, object>());
-        app.Use(Arg.Any<object>(), Arg.Any<object[]>()).Returns(app);
-
-        var container = new ContainerBuilder().Build();
-        app.UseAutofacMiddleware(container);
-        Assert.True(app.IsAutofacLifetimeScopeInjectorRegistered());
     }
 
     [Fact]
@@ -267,6 +165,45 @@ public class OwinPipelineTests
     }
 
     [Fact]
+    public async Task UseAutofacLifetimeScopeInjectorTwiceDoesNotThrow()
+    {
+        var container = new ContainerBuilder().Build();
+
+        var exception = await Record.ExceptionAsync(async () =>
+        {
+            using (var server = TestServer.Create(app =>
+            {
+                app.UseAutofacLifetimeScopeInjector(container);
+
+                // We don't expect anything to be called on this one, so we want it to fail.
+                var strictScope = Substitute.For<ILifetimeScope>();
+                app.UseAutofacLifetimeScopeInjector(strictScope);
+                app.Run(context => context.Response.WriteAsync("Hello, world!"));
+            }))
+            {
+                await server.HttpClient.GetAsync("/");
+            }
+        });
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    public async Task UseAutofacLifetimeScopeInjectorWithProviderDoesNotDisposeExternalScope()
+    {
+        using var lifetimeScope = new TestableLifetimeScope();
+        using (var server = TestServer.Create(app =>
+        {
+            app.UseAutofacLifetimeScopeInjector(ctx => lifetimeScope);
+            app.Run(context => context.Response.WriteAsync("Hello, world!"));
+        }))
+        {
+            await server.HttpClient.GetAsync("/");
+        }
+
+        Assert.False(lifetimeScope.ScopeIsDisposed);
+    }
+
+    [Fact]
     public async Task UseAutofacLifetimeScopeInjectorWithProviderDoesNotRegisterOwinContext()
     {
         using (var server = TestServer.Create(app =>
@@ -283,6 +220,69 @@ public class OwinPipelineTests
         }))
         {
             await server.HttpClient.GetAsync("/");
+        }
+    }
+
+    [Fact]
+    public async Task UseAutofacLifetimeScopeInjectorWithProviderPassesOwinContextToProvider()
+    {
+        using (var server = TestServer.Create(app =>
+        {
+            app.UseAutofacLifetimeScopeInjector(ctx =>
+            {
+                Assert.IsAssignableFrom<IOwinContext>(ctx);
+                return Substitute.For<ILifetimeScope>();
+            });
+            app.Run(context => context.Response.WriteAsync("Hello, world!"));
+        }))
+        {
+            await server.HttpClient.GetAsync("/");
+        }
+    }
+
+    [Fact]
+    public async Task UseAutofacLifetimeScopeInjectorWithProviderProvidesExternalScope()
+    {
+        using var lifetimeScope = new TestableLifetimeScope();
+        using (var server = TestServer.Create(app =>
+        {
+            app.UseAutofacLifetimeScopeInjector(ctx => lifetimeScope);
+            app.Use<TestMiddleware>();
+            app.Run(context => context.Response.WriteAsync("Hello, world!"));
+        }))
+        {
+            await server.HttpClient.GetAsync("/");
+            Assert.Same(lifetimeScope, TestMiddleware.LifetimeScope);
+        }
+    }
+
+    [Fact]
+    public void UseAutofacMiddlewareMarksInjectorRegistered()
+    {
+        var app = Substitute.For<IAppBuilder>();
+        app.Properties.Returns(new Dictionary<string, object>());
+        app.Use(Arg.Any<object>(), Arg.Any<object[]>()).Returns(app);
+
+        var container = new ContainerBuilder().Build();
+        app.UseAutofacMiddleware(container);
+        Assert.True(app.IsAutofacLifetimeScopeInjectorRegistered());
+    }
+
+    [Fact]
+    public async Task UseAutofacMiddlewareProvidesRequestLifetimeScope()
+    {
+        var builder = new ContainerBuilder();
+        builder.RegisterType<TestMiddleware>();
+        var container = builder.Build();
+
+        using (var server = TestServer.Create(app =>
+            {
+                app.UseAutofacMiddleware(container);
+                app.Run(context => context.Response.WriteAsync("Hello, world!"));
+            }))
+        {
+            await server.HttpClient.GetAsync("/");
+            Assert.Equal(MatchingScopeLifetimeTags.RequestLifetimeScopeTag, TestMiddleware.LifetimeScope!.Tag);
         }
     }
 

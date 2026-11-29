@@ -86,17 +86,17 @@ public class AutofacAppBuilderExtensionsTests
     }
 
     [Fact]
-    public void DisposeScopeOnAppDisposing_NullLifetimeScope()
-    {
-        var app = new AppBuilder();
-        Assert.Throws<ArgumentNullException>(() => app.DisposeScopeOnAppDisposing(null!));
-    }
-
-    [Fact]
     public void DisposeScopeOnAppDisposing_NullApp()
     {
         var app = (IAppBuilder)null!;
         Assert.Throws<ArgumentNullException>(() => app.DisposeScopeOnAppDisposing(new TestableLifetimeScope()));
+    }
+
+    [Fact]
+    public void DisposeScopeOnAppDisposing_NullLifetimeScope()
+    {
+        var app = new AppBuilder();
+        Assert.Throws<ArgumentNullException>(() => app.DisposeScopeOnAppDisposing(null!));
     }
 
     [Fact]
@@ -123,6 +123,21 @@ public class AutofacAppBuilderExtensionsTests
         var middlewareTypes = AutofacAppBuilderExtensions.GenerateAllAutofacMiddleware(container).ToArray();
         Assert.Single(middlewareTypes);
         Assert.Contains(typeof(AutofacMiddleware<TestMiddleware>), middlewareTypes);
+    }
+
+    [Fact]
+    public void UseAutofacLifetimeScopeInjector_MiddlewareRegistered()
+    {
+        var builder = new ContainerBuilder();
+        builder.RegisterType<TestMiddleware>();
+        var container = builder.Build();
+        var app = Substitute.For<IAppBuilder>();
+        app.Properties.Returns(new Dictionary<string, object>());
+        app.Use(Arg.Any<object>(), Arg.Any<object[]>()).Returns(app);
+
+        app.UseAutofacLifetimeScopeInjector(container);
+
+        app.DidNotReceive().Use(Arg.Is<object>(o => o is AutofacMiddleware<TestMiddleware>), Arg.Any<object[]>());
     }
 
     [Fact]
@@ -195,21 +210,6 @@ public class AutofacAppBuilderExtensionsTests
     }
 
     [Fact]
-    public void UseAutofacLifetimeScopeInjector_MiddlewareRegistered()
-    {
-        var builder = new ContainerBuilder();
-        builder.RegisterType<TestMiddleware>();
-        var container = builder.Build();
-        var app = Substitute.For<IAppBuilder>();
-        app.Properties.Returns(new Dictionary<string, object>());
-        app.Use(Arg.Any<object>(), Arg.Any<object[]>()).Returns(app);
-
-        app.UseAutofacLifetimeScopeInjector(container);
-
-        app.DidNotReceive().Use(Arg.Is<object>(o => o is AutofacMiddleware<TestMiddleware>), Arg.Any<object[]>());
-    }
-
-    [Fact]
     public void UseAutofacMiddleware_MiddlewareRegistered()
     {
         var builder = new ContainerBuilder();
@@ -222,30 +222,6 @@ public class AutofacAppBuilderExtensionsTests
         app.UseAutofacMiddleware(container);
 
         app.Received().Use(typeof(AutofacMiddleware<TestMiddleware>));
-    }
-
-    [Fact]
-    public void UseMiddlewareFromContainer_InjectorRegistered()
-    {
-        var app = Substitute.For<IAppBuilder>();
-        app.Properties.Returns(new Dictionary<string, object>());
-        app.Use(Arg.Any<object>(), Arg.Any<object[]>()).Returns(app);
-
-        var container = new ContainerBuilder().Build();
-        app.UseAutofacLifetimeScopeInjector(container);
-        app.UseMiddlewareFromContainer<TestMiddleware>();
-
-        app.Received(1).Use(typeof(AutofacMiddleware<TestMiddleware>));
-    }
-
-    [Fact]
-    public void UseMiddlewareFromContainer_InjectorNotRegistered()
-    {
-        var app = Substitute.For<IAppBuilder>();
-        app.Properties.Returns(new Dictionary<string, object>());
-        app.Use(Arg.Any<object>(), Arg.Any<object[]>()).Returns(app);
-
-        Assert.Throws<InvalidOperationException>(() => app.UseMiddlewareFromContainer<TestMiddleware>());
     }
 
     [Fact]
@@ -283,5 +259,29 @@ public class AutofacAppBuilderExtensionsTests
             item => Assert.Equal(typeof(AutofacMiddleware<TracingTestMiddleware<int>>), item),
             item => Assert.Equal(typeof(AutofacMiddleware<TracingTestMiddleware<bool>>), item),
             item => Assert.Equal(typeof(AutofacMiddleware<TracingTestMiddleware<string>>), item));
+    }
+
+    [Fact]
+    public void UseMiddlewareFromContainer_InjectorNotRegistered()
+    {
+        var app = Substitute.For<IAppBuilder>();
+        app.Properties.Returns(new Dictionary<string, object>());
+        app.Use(Arg.Any<object>(), Arg.Any<object[]>()).Returns(app);
+
+        Assert.Throws<InvalidOperationException>(() => app.UseMiddlewareFromContainer<TestMiddleware>());
+    }
+
+    [Fact]
+    public void UseMiddlewareFromContainer_InjectorRegistered()
+    {
+        var app = Substitute.For<IAppBuilder>();
+        app.Properties.Returns(new Dictionary<string, object>());
+        app.Use(Arg.Any<object>(), Arg.Any<object[]>()).Returns(app);
+
+        var container = new ContainerBuilder().Build();
+        app.UseAutofacLifetimeScopeInjector(container);
+        app.UseMiddlewareFromContainer<TestMiddleware>();
+
+        app.Received(1).Use(typeof(AutofacMiddleware<TestMiddleware>));
     }
 }
